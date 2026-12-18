@@ -47,15 +47,20 @@ export function DecksPage() {
                 </Link>
                 <CountsLine counts={d.counts} />
               </div>
-              {totalDue(d.counts) > 0 ? (
-                <Link to={`/decks/${d.id}/study`} className="button button-primary" aria-label={`Study ${d.name}`}>
-                  Study
+              <div className="deck-row-actions">
+                <Link to={`/decks/${d.id}/practice`} className="button" aria-label={`Practice ${d.name}`}>
+                  Practice
                 </Link>
-              ) : (
-                <span className="button button-primary" aria-disabled="true" title="Nothing due right now">
-                  Study
-                </span>
-              )}
+                {totalDue(d.counts) > 0 ? (
+                  <Link to={`/decks/${d.id}/study`} className="button button-primary" aria-label={`Study ${d.name}`}>
+                    Study
+                  </Link>
+                ) : (
+                  <span className="button button-primary" aria-disabled="true" title="Nothing due right now">
+                    Study
+                  </span>
+                )}
+              </div>
             </li>
           ))}
         </ul>

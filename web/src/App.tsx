@@ -7,6 +7,7 @@ import { DeckPage } from './pages/DeckPage'
 import { DecksPage } from './pages/DecksPage'
 import { HelpPage } from './pages/HelpPage'
 import { LoginPage } from './pages/LoginPage'
+import { PracticePage } from './pages/PracticePage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StudyPage } from './pages/StudyPage'
 
@@ -57,6 +58,7 @@ export const routes: RouteObject[] = [
       { path: '/', element: <DecksPage /> },
       { path: '/decks/:id', element: <DeckPage /> },
       { path: '/decks/:id/study', element: <StudyPage /> },
+      { path: '/decks/:id/practice', element: <PracticePage /> },
       { path: '/decks/:id/cards/new', element: <CardEditorPage mode="new" /> },
       { path: '/cards/:id/edit', element: <CardEditorPage mode="edit" /> },
       { path: '/settings', element: <SettingsPage /> },

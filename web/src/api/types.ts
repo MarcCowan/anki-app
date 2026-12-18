@@ -67,6 +67,20 @@ export type NextCard = {
 export type NextDone = { done: true; nextDueAt: number | null; remaining: Counts }
 export type NextResponse = NextCard | NextDone
 
+/** Practice mode: the current card of the deck's practice queue. */
+export type PracticeCard = {
+  empty: false
+  card: Card
+  stateId: number
+  /** Show the back first, then reveal the front. */
+  reverse: boolean
+  /** Sent back with the answer; a changed version means another device answered first. */
+  version: number
+  /** Card sides in the queue. */
+  size: number
+}
+export type PracticeResponse = PracticeCard | { empty: true }
+
 export interface Settings {
   desiredRetention: number
   dayRolloverHour: number

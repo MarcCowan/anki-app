@@ -1,5 +1,16 @@
 // The only module that calls fetch.
-import type { AuthStatus, Card, Deck, Health, McpStatus, NextResponse, Rating, ReviewState, Settings } from './types'
+import type {
+  AuthStatus,
+  Card,
+  Deck,
+  Health,
+  McpStatus,
+  NextResponse,
+  PracticeResponse,
+  Rating,
+  ReviewState,
+  Settings,
+} from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -80,6 +91,12 @@ export const api = {
     request<{ state: ReviewState }>('POST', `/api/states/${stateId}/review`, p),
   undo: (stateId: number, expectedReps: number) =>
     request<{ state: ReviewState }>('POST', `/api/states/${stateId}/undo`, { expectedReps }),
+
+  /** Practice mode: starts the deck's practice if none is running. */
+  practiceNext: (deckId: number) => request<PracticeResponse>('GET', `/api/decks/${deckId}/practice`),
+  practiceAnswer: (deckId: number, p: { stateId: number; version: number; rating: Rating }) =>
+    request<void>('POST', `/api/decks/${deckId}/practice/answer`, p),
+  practiceEnd: (deckId: number) => request<void>('DELETE', `/api/decks/${deckId}/practice`),
 
   getSettings: () => request<Settings>('GET', '/api/settings'),
   updateSettings: (p: Partial<Settings>) => request<Settings>('PATCH', '/api/settings', p),

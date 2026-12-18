@@ -27,6 +27,7 @@ import (
 	"anki-app/server/internal/backup"
 	"anki-app/server/internal/clock"
 	"anki-app/server/internal/config"
+	"anki-app/server/internal/practice"
 	"anki-app/server/internal/store"
 	"anki-app/server/internal/study"
 	"anki-app/server/internal/webui"
@@ -127,12 +128,13 @@ func serve(ctx context.Context, getenv func(string) string, clk clock.Clock, std
 		return err
 	}
 	deps := api.Deps{
-		Store:  st,
-		Study:  &study.Service{Store: st, Clock: clk, Loc: cfg.Location},
-		Clock:  clk,
-		Config: cfg,
-		Static: webui.Handler(),
-		Logger: log,
+		Store:    st,
+		Study:    &study.Service{Store: st, Clock: clk, Loc: cfg.Location},
+		Practice: &practice.Service{Store: st, Clock: clk},
+		Clock:    clk,
+		Config:   cfg,
+		Static:   webui.Handler(),
+		Logger:   log,
 
 		Version: version,
 		LastBackup: func() (time.Time, bool, error) {

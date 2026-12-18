@@ -699,3 +699,9 @@ kbd {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   font-size: 0.9em;
 }
+
+.deck-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}

@@ -8,7 +8,7 @@ export interface LastAnswer {
 }
 
 /** Which side is asked and which is revealed: a reverse item asks the back. */
-export function faces(next: NextCard): { question: string; answer: string } {
+export function faces(next: Pick<NextCard, 'reverse' | 'card'>): { question: string; answer: string } {
   return next.reverse
     ? { question: next.card.back, answer: next.card.front }
     : { question: next.card.front, answer: next.card.back }

@@ -123,3 +123,10 @@
   color: var(--muted);
   text-align: center;
 }
+
+.practice-note {
+  margin: 0 0 0.75rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

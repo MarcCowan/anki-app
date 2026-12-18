@@ -62,6 +62,9 @@ export function DeckPage() {
           <Link to={`/decks/${d.id}/cards/new`} className="button">
             Add card
           </Link>
+          <Link to={`/decks/${d.id}/practice`} className="button">
+            Practice
+          </Link>
           <Link to={`/decks/${d.id}/study`} className="button button-primary">
             Study
           </Link>

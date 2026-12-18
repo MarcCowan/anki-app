@@ -261,3 +261,62 @@ test('deck settings: two-sided by default asks before changing every card', asyn
   await expect(off).toBeHidden()
   expect((await cardsNow()).map((c) => c.twoSided)).toEqual([true])
 })
+
+test('practice: reveal, rate, keep going, End practice leaves the schedule alone', async ({ page, request }, testInfo) => {
+  const name = uniqueName(testInfo.project.name)
+  const deckId = await createDeckViaApi(request, name)
+  await createCardViaApi(request, deckId, 'Practice question one', 'answer one')
+  await createCardViaApi(request, deckId, 'Practice question two', 'answer two')
+
+  await page.goto('/')
+  const row = page.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) })
+  const countsBefore = (await row.locator('.counts').textContent()) ?? ''
+  await page.getByRole('link', { name: `Practice ${name}` }).click()
+
+  await expect(page).toHaveURL(new RegExp(`/decks/${deckId}/practice$`))
+  await expect(page.getByText('2 cards in this practice')).toBeVisible()
+  await expect(page.getByText('Practice: ratings don’t change your schedule.')).toBeVisible()
+  await expect(page.getByText(/^Practice question (one|two)$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  // No interval labels in practice: the accessible names are just the ratings.
+  for (const r of ['Again', 'Hard', 'Good', 'Easy']) await expect(page.getByRole('button', { name: r, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Good', exact: true }).click()
+
+  // Practice never runs out: the next card is shown, rate it with the keyboard.
+  await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible()
+  // The key handler is re-bound after each render's effects run, so a key pressed in that
+  // instant can be lost (seen on WebKit); press again only while the screen has not changed.
+  const again = page.getByRole('button', { name: 'Again', exact: true })
+  const reveal = page.getByRole('button', { name: 'Show answer' })
+  await expect(async () => {
+    if (await reveal.isVisible()) await page.keyboard.press('Space')
+    await expect(again).toBeVisible({ timeout: 1000 })
+  }).toPass()
+  await expect(async () => {
+    if (await again.isVisible()) await page.keyboard.press('1')
+    await expect(again).toBeHidden({ timeout: 1000 })
+  }).toPass()
+  for (let i = 0; i < 3; i++) {
+    await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible()
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await page.getByRole('button', { name: i === 1 ? 'Easy' : 'Hard', exact: true }).click()
+  }
+  await expect(page.getByText(/^Practice question (one|two)$/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'End practice' }).click()
+  await expect(page).toHaveURL(new RegExp(`/decks/${deckId}$`))
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.locator('.counts')).toHaveText(countsBefore)
+  await page.getByRole('link', { name: 'Study', exact: true }).click()
+  await expect(page.getByText('Done for now')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  await expect(page.getByRole('button', { name: /^Good ·/ })).toBeVisible()
+})
+
+test('practice on an empty deck says there is nothing to practise', async ({ page, request }, testInfo) => {
+  const deckId = await createDeckViaApi(request, uniqueName(testInfo.project.name))
+  await page.goto(`/decks/${deckId}/practice`)
+  await expect(page.getByRole('heading', { name: 'No cards to practise' })).toBeVisible()
+  await page.getByRole('button', { name: 'End practice' }).click()
+  await expect(page).toHaveURL(new RegExp(`/decks/${deckId}$`))
+})

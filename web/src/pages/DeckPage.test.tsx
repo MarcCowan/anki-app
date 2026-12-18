@@ -54,6 +54,7 @@ describe('DeckPage', () => {
     expect(screen.queryByRole('list', { name: 'Card previews' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Add card' })).toHaveAttribute('href', '/decks/1/cards/new')
     expect(screen.getByRole('link', { name: 'Study' })).toHaveAttribute('href', '/decks/1/study')
+    expect(screen.getByRole('link', { name: 'Practice' })).toHaveAttribute('href', '/decks/1/practice')
   })
 
   it('wide screens: shows a grid of front-above-back previews', async () => {

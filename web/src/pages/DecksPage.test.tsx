@@ -37,10 +37,13 @@ describe('DecksPage', () => {
     expect(cpp).toHaveTextContent('2 review')
     expect(cpp).toHaveTextContent('3 new')
     expect(within(cpp).getByRole('link', { name: 'Study Cpp' })).toHaveAttribute('href', '/decks/1/study')
+    expect(within(cpp).getByRole('link', { name: 'Practice Cpp' })).toHaveAttribute('href', '/decks/1/practice')
 
     const go = screen.getByRole('link', { name: 'Go' }).closest('li')!
     expect(within(go).queryByRole('link', { name: 'Study Go' })).toBeNull()
     expect(within(go).getByText('Study')).toHaveAttribute('aria-disabled', 'true')
+    // Practice works even when nothing is due.
+    expect(within(go).getByRole('link', { name: 'Practice Go' })).toHaveAttribute('href', '/decks/2/practice')
   })
 
   it('creates a deck and reloads the list', async () => {
