@@ -28,6 +28,15 @@ export function HelpPage() {
         <KeyTable rows={STUDY_KEYS} />
       </section>
 
+      <section aria-labelledby="help-practice">
+        <h2 id="help-practice">Practice</h2>
+        <p>
+          Practice goes through every card in a deck, due or not, as often as you like. Ratings only decide when a card
+          comes back in this practice (Again after 5 cards, Easy at the end); they never change your schedule. Cards you
+          remember least come first. Your phone and computer share the same practice until you press End practice.
+        </p>
+      </section>
+
       <section aria-labelledby="help-edit">
         <h2 id="help-edit">Editing cards</h2>
         <p>

@@ -188,7 +188,7 @@ between that date and today's local date. A backup is kept if **any** of these i
 | Stage | Base (pinned **by digest**) | Does |
 |---|---|---|
 | `web` | `node:26-bookworm-slim` | `npm ci` in `web/`, then `npm run build`. Vite writes to `server/internal/webui/dist/` (main §3). |
-| `build` | `golang:1.27.4-bookworm` | `go mod download`, copies in `dist/` from `web`, then `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}"`. `modernc.org/sqlite` is pure Go, so static linking just works. |
+| `build` | `golang:1.27.5-bookworm` | `go mod download`, copies in `dist/` from `web`, then `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}"`. `modernc.org/sqlite` is pure Go, so static linking just works. |
 | final | `gcr.io/distroless/static-debian12:nonroot` | Contains only `/anki-app`. `USER 65532:65532`, `ENTRYPOINT ["/anki-app"]`, `CMD ["serve"]`. |
 
 - **Final-stage environment:** `DB_PATH=/data/anki-app.db` and `BACKUP_DIR=/data/backups`. `ADDR` keeps its

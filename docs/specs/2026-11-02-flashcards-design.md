@@ -171,6 +171,9 @@ Numbered SQL files (`0001_init.sql`, …) are embedded in the binary and applied
 
 *Update 2026-11-14:* two-sided cards move scheduling into a `review_states` table (one row per direction) and change the queue, the API and the editor; see [2026-11-14-two-sided-cards-design.md](2026-11-14-two-sided-cards-design.md).
 
+*Update 2026-12-17:* practice mode adds a second, separate queue over every card in a deck, held in server memory,
+whose ratings never touch the schedule; see [../plans/2026-12-17-practice-mode.md](../plans/2026-12-17-practice-mode.md).
+
 ### 5.2 Answering
 
 - **Request:** `POST /api/cards/{id}/review` with `{rating: 1..4, expectedReps, durationMs}`. `durationMs` is clamped to 0..10 minutes on the server.

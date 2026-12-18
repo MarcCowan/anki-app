@@ -9,7 +9,7 @@ export function makeApiMock(): { [K in keyof Api]: ReturnType<typeof vi.fn<Api[K
   const keys: (keyof Api)[] = [
     'listDecks', 'getDeck', 'createDeck', 'updateDeck', 'deleteDeck',
     'listCards', 'getCard', 'createCard', 'updateCard', 'deleteCard',
-    'next', 'review', 'undo', 'getSettings', 'updateSettings',
+    'next', 'review', 'undo', 'practiceNext', 'practiceAnswer', 'practiceEnd', 'getSettings', 'updateSettings',
     'authStatus', 'login', 'logout', 'health',
     'getMcp', 'deleteMcpBatch', 'disconnectMcp',
   ]

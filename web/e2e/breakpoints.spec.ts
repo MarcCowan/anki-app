@@ -112,3 +112,25 @@ test('live resize across 900px updates the deck grid and the editor', async ({ p
   await page.setViewportSize({ width: 899, height: HEIGHT })
   await expectEditor(page, false)
 })
+
+test('deck list row and practice page hold together across live resizes', async ({ page, request }) => {
+  const { deckId } = await seed(request)
+  await page.setViewportSize({ width: 899, height: HEIGHT })
+  await page.goto('/')
+  const practiceLink = page.getByRole('link', { name: /^Practice E2E bp / }).first()
+  await expect(practiceLink).toBeVisible()
+  for (const width of [599, 600, 852, 900, 599]) {
+    await page.setViewportSize({ width, height: HEIGHT })
+    await expect(practiceLink).toBeVisible()
+    expect(await noHorizontalOverflow(page)).toBe(true)
+  }
+
+  await page.goto(`/decks/${deckId}/practice`)
+  await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible()
+  for (const [width, wrap] of [[599, true], [600, false], [852, false], [900, false], [599, true]] as const) {
+    await page.setViewportSize({ width, height: HEIGHT })
+    await wrapClass(page, wrap)
+    expect(await noHorizontalOverflow(page)).toBe(true)
+    await expect(page.getByRole('button', { name: 'End practice' })).toBeInViewport()
+  }
+})

@@ -244,10 +244,12 @@ test.describe('layout', () => {
       await row.hover()
       await shot(page, 'decks-desktop-light-hover')
     }
-    const [r, s, n] = [(await row.boundingBox())!, (await study.boundingBox())!, (await row.getByRole('link', { name, exact: true }).boundingBox())!]
-    expect(s.x).toBeGreaterThan(n.x + n.width)
-    // Empty area just left of the Study button, vertically centred.
-    await page.mouse.click(s.x - 12, r.y + r.height / 2)
+    const practice = row.getByRole('link', { name: `Practice ${name}` })
+    const [r, s, p, n] = [(await row.boundingBox())!, (await study.boundingBox())!, (await practice.boundingBox())!, (await row.getByRole('link', { name, exact: true }).boundingBox())!]
+    expect(p.x).toBeGreaterThan(n.x + n.width)
+    expect(s.x).toBeGreaterThan(p.x + p.width)
+    // Empty area just left of the Practice button (the first of the two), vertically centred.
+    await page.mouse.click(p.x - 12, r.y + r.height / 2)
     await expect(page).toHaveURL(new RegExp(`/decks/${id}$`))
     // Bottom-left corner of the row, below the name text.
     await open()
@@ -257,6 +259,9 @@ test.describe('layout', () => {
     await open()
     await study.click()
     await expect(page).toHaveURL(new RegExp(`/decks/${id}/study$`))
+    await open()
+    await practice.click()
+    await expect(page).toHaveURL(new RegExp(`/decks/${id}/practice$`))
   })
 
   test('two-sided: new deck form, editor checkbox, deck settings and its dialogs', async ({ page, request }, testInfo) => {
@@ -341,5 +346,107 @@ test.describe('layout', () => {
       if (c.id === longId) expect(backFace.height, 'long back is taller than the front textarea').toBeGreaterThan(front.height)
       await shot(page, c.file)
     }
+  })
+})
+
+test.describe('layout: practice mode', () => {
+  test('decks list row: Practice and Study side by side without overlap', async ({ page, request }, testInfo) => {
+    const { deckId } = await seed(request, testInfo.project.name)
+    await page.goto('/')
+    const row = page.locator('.deck-row').filter({ has: page.locator(`a[href="/decks/${deckId}/study"]`) })
+    const practice = row.getByRole('link', { name: /^Practice / })
+    const study = row.locator(`a[href="/decks/${deckId}/study"]`)
+    await expect(practice).toBeVisible()
+    await expect(study).toBeVisible()
+    const [p, s, name, counts, r] = await Promise.all([
+      practice.boundingBox(),
+      study.boundingBox(),
+      row.locator('.deck-name').boundingBox(),
+      row.locator('.counts').boundingBox(),
+      row.boundingBox(),
+    ])
+    // Practice sits left of Study, on the same line, not overlapping.
+    expect(p!.x + p!.width).toBeLessThanOrEqual(s!.x)
+    expect(Math.abs(p!.y - s!.y)).toBeLessThan(4)
+    expect(p!.height).toBeGreaterThanOrEqual(44)
+    expect(s!.height).toBeGreaterThanOrEqual(44)
+    // Neither button covers the name or the counts, and both stay inside the row.
+    const clear = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
+      a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
+    for (const btn of [p!, s!]) {
+      expect(clear(btn, name!)).toBe(true)
+      expect(clear(btn, counts!)).toBe(true)
+      expect(btn.x).toBeGreaterThanOrEqual(r!.x)
+      expect(btn.x + btn.width).toBeLessThanOrEqual(r!.x + r!.width)
+    }
+    await expectClean(page)
+  })
+
+  test('Practice stays enabled when nothing is due', async ({ page, request }, testInfo) => {
+    const deckId = await createDeckViaApi(request, uniqueName(testInfo.project.name))
+    await page.goto('/')
+    const row = page.locator('.deck-row').filter({ has: page.locator(`a[href="/decks/${deckId}"]`) })
+    await expect(row.getByRole('link', { name: /^Practice / })).toBeVisible()
+    await expect(row.locator('[aria-disabled="true"]')).toHaveText('Study')
+    await expectClean(page)
+  })
+
+  test('deck page header: Add card, Practice and Study fit', async ({ page, request }, testInfo) => {
+    const { deckId } = await seed(request, testInfo.project.name)
+    await page.goto(`/decks/${deckId}`)
+    const links = [page.getByRole('link', { name: 'Add card' }), page.getByRole('link', { name: 'Practice', exact: true }), page.getByRole('link', { name: 'Study', exact: true })]
+    const boxes = []
+    for (const l of links) {
+      await expect(l).toBeVisible()
+      boxes.push((await l.boundingBox())!)
+    }
+    for (let i = 0; i < 2; i++) {
+      const a = boxes[i]!
+      const b = boxes[i + 1]!
+      const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
+      expect(apart).toBe(true)
+    }
+    await expectClean(page)
+  })
+
+  test('practice page with a long code card, before and after Show answer', async ({ page, request }, testInfo) => {
+    const { deckId } = await seed(request, testInfo.project.name)
+    await page.goto('/settings')
+    await page.getByRole('radio', { name: 'Wrap' }).check()
+    await page.goto(`/decks/${deckId}/practice`)
+    await expect(page.getByText(/^\d+ cards in this practice$/)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Back to deck' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'End practice' })).toBeVisible()
+    await expect(page.getByText('Practice: ratings don’t change your schedule.')).toBeVisible()
+    await expectClean(page)
+
+    // Weakest/new cards come first in any order, so rate until the long code card shows.
+    const block = page.locator('.code-block')
+    for (let i = 0; i < 4 && (await block.count()) === 0; i++) {
+      await page.getByRole('button', { name: 'Show answer' }).click()
+      await page.getByRole('button', { name: 'Good', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible()
+    }
+    await expect(block).toBeVisible()
+    await expect(page.locator('html')).toHaveClass(/code-wrap/)
+    await expectClean(page)
+    expect(await block.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    const rates = page.locator('.rate-row').getByRole('button')
+    await expect(rates).toHaveText(['Again', 'Hard', 'Good', 'Easy'])
+    await expectClean(page)
+    const boxes = await rates.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number }))
+    const vp = page.viewportSize()!
+    for (const b of boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width).toBeLessThanOrEqual(vp.width)
+    }
+  })
+
+  test('help page has a Practice section', async ({ page }) => {
+    await page.goto('/help')
+    await expect(page.getByRole('heading', { name: 'Practice', exact: true })).toBeVisible()
+    await expectClean(page)
   })
 })

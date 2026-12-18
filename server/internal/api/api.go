@@ -10,6 +10,7 @@ import (
 
 	"anki-app/server/internal/clock"
 	"anki-app/server/internal/config"
+	"anki-app/server/internal/practice"
 	"anki-app/server/internal/ratelimit"
 	"anki-app/server/internal/store"
 	"anki-app/server/internal/study"
@@ -18,12 +19,13 @@ import (
 
 // Deps are the handler's collaborators.
 type Deps struct {
-	Store  *store.Store
-	Study  *study.Service
-	Clock  clock.Clock
-	Config config.Config
-	Static http.Handler // SPA handler; nil → 404 for non-API paths
-	Logger *slog.Logger
+	Store    *store.Store
+	Study    *study.Service
+	Practice *practice.Service
+	Clock    clock.Clock
+	Config   config.Config
+	Static   http.Handler // SPA handler; nil → 404 for non-API paths
+	Logger   *slog.Logger
 
 	Version    string                          // build version shown by /api/health
 	LastBackup func() (time.Time, bool, error) // newest daily backup; nil means none
@@ -53,6 +55,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("PATCH /api/cards/{id}", s.updateCard)
 	mux.HandleFunc("DELETE /api/cards/{id}", s.deleteCard)
 	s.routesStudy(mux)
+	s.routesPractice(mux)
 	s.routesMCPAdmin(mux)
 	mux.HandleFunc("GET /api/health", s.health)
 	mux.HandleFunc("GET /api/auth", s.authStatus)

@@ -12,6 +12,7 @@ import (
 
 	"anki-app/server/internal/clock"
 	"anki-app/server/internal/config"
+	"anki-app/server/internal/practice"
 	"anki-app/server/internal/store"
 	"anki-app/server/internal/study"
 )
@@ -44,10 +45,11 @@ func newServerWith(t *testing.T, last func() (time.Time, bool, error), mutate ..
 		m(&cfg)
 	}
 	h := New(Deps{
-		Store:  st,
-		Study:  &study.Service{Store: st, Clock: clk, Loc: cfg.Location},
-		Clock:  clk,
-		Config: cfg,
+		Store:    st,
+		Study:    &study.Service{Store: st, Clock: clk, Loc: cfg.Location},
+		Practice: &practice.Service{Store: st, Clock: clk},
+		Clock:    clk,
+		Config:   cfg,
 
 		Version:    "abc123",
 		LastBackup: last,
